@@ -162,7 +162,7 @@ object SmsParser {
             .trim()
 
         if (cleaned.length > 100) {
-            cleaned = cleaned.substring(0, 100) + "..."
+            cleaned = cleaned.take(100) + "..."
         }
 
         return cleaned.ifBlank { "UPI Transaction" }

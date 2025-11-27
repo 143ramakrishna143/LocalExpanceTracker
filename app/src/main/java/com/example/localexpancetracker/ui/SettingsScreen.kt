@@ -22,7 +22,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.example.localexpancetracker.MainViewModel
-import java.util.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -81,6 +80,84 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            // AI Parsing Status
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (uiState.aiParsingEnabled)
+                            Color(0xFFE8F5E9) else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Default.Psychology,
+                                contentDescription = "AI",
+                                tint = if (uiState.aiParsingEnabled)
+                                    Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "AI-Powered SMS Parsing",
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                                Text(
+                                    text = if (uiState.aiParsingEnabled)
+                                        "Active - Enhanced accuracy"
+                                    else "Using rule-based parsing",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (uiState.aiParsingEnabled)
+                                        Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                if (uiState.aiParsingEnabled) Icons.Default.CheckCircle
+                                else Icons.Default.Info,
+                                contentDescription = null,
+                                tint = if (uiState.aiParsingEnabled)
+                                    Color(0xFF4CAF50) else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        if (uiState.availableAIParsers.isNotEmpty()) {
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Divider()
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                text = "Available Parsing Methods:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            uiState.availableAIParsers.forEach { parser ->
+                                Row(
+                                    modifier = Modifier.padding(vertical = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Default.Circle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(8.dp),
+                                        tint = Color(0xFF4CAF50)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = parser,
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // Permissions Section
             item {
                 Card(
@@ -234,7 +311,12 @@ fun SettingsScreen(viewModel: MainViewModel) {
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Text(
-                            text = "All data is stored locally on your device",
+                            text = "AI-powered SMS transaction parsing",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "All data stored locally on your device",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

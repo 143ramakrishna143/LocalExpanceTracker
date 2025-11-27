@@ -1,7 +1,9 @@
 package com.example.localexpancetracker
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.localexpancetracker.ai.HybridSmsParserManager
 import com.example.localexpancetracker.data.Category
 import com.example.localexpancetracker.data.Transaction
 import com.example.localexpancetracker.data.TransactionRepository
@@ -19,12 +21,15 @@ data class ExpenseTrackerUiState(
     val balance: Double = 0.0,
     val isLoading: Boolean = false,
     val searchQuery: String = "",
-    val filterType: String = "ALL" // ALL, DEBIT, CREDIT
+    val filterType: String = "ALL", // ALL, DEBIT, CREDIT
+    val aiParsingEnabled: Boolean = false,
+    val availableAIParsers: List<String> = emptyList()
 )
 
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val repository: TransactionRepository
+    private val repository: TransactionRepository,
+    private val hybridParser: HybridSmsParserManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExpenseTrackerUiState(isLoading = true))
@@ -33,11 +38,36 @@ class MainViewModel @Inject constructor(
     init {
         initializeApp()
         loadData()
+        initializeAIParser()
     }
 
     private fun initializeApp() {
         viewModelScope.launch {
             repository.initializeDefaultCategories()
+        }
+    }
+
+    private fun initializeAIParser() {
+        viewModelScope.launch {
+            try {
+                // Initialize the AI parsing engine
+                hybridParser.initialize()
+
+                // Get available parsing methods
+                val availableParsers = hybridParser.getAvailableParsingMethods()
+                val isAIAvailable = hybridParser.isAIParsingAvailable()
+
+                _uiState.update {
+                    it.copy(
+                        aiParsingEnabled = isAIAvailable,
+                        availableAIParsers = availableParsers
+                    )
+                }
+
+                Log.d("MainViewModel", "AI Parser initialized. Available: $availableParsers")
+            } catch (e: Exception) {
+                Log.e("MainViewModel", "Error initializing AI parser", e)
+            }
         }
     }
 
@@ -53,19 +83,27 @@ class MainViewModel @Inject constructor(
                 val totalCredit = credit ?: 0.0
                 val totalDebit = debit ?: 0.0
 
-                ExpenseTrackerUiState(
+                _uiState.value.copy(
                     transactions = transactions,
                     recentTransactions = recent,
                     categories = categories,
                     totalCredit = totalCredit,
                     totalDebit = totalDebit,
                     balance = totalCredit - totalDebit,
-                    isLoading = false,
-                    searchQuery = _uiState.value.searchQuery,
-                    filterType = _uiState.value.filterType
+                    isLoading = false
                 )
             }.collect { newState ->
-                _uiState.value = newState
+                _uiState.update { currentState ->
+                    currentState.copy(
+                        transactions = newState.transactions,
+                        recentTransactions = newState.recentTransactions,
+                        categories = newState.categories,
+                        totalCredit = newState.totalCredit,
+                        totalDebit = newState.totalDebit,
+                        balance = newState.balance,
+                        isLoading = newState.isLoading
+                    )
+                }
             }
         }
     }
@@ -144,5 +182,15 @@ class MainViewModel @Inject constructor(
         val debitTransactions = _uiState.value.transactions.filter { it.type == "DEBIT" }
         return debitTransactions.groupBy { it.category }
             .mapValues { (_, transactions) -> transactions.sumOf { it.amount } }
+    }
+
+    /**
+     * Manually re-parse a transaction using AI (for testing/debugging)
+     */
+    fun reparseTransaction(transaction: Transaction) {
+        viewModelScope.launch {
+            // This could be used to re-analyze stored transactions with updated AI
+            Log.d("MainViewModel", "Re-parsing transaction: ${transaction.id}")
+        }
     }
 }

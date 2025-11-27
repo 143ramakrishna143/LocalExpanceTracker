@@ -21,15 +21,25 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
+
+        // Enable 16KB page size support
+        ndk {
+            //noinspection ChromeOsAbiSupport
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        debug {
+            isMinifyEnabled = false
         }
     }
 
@@ -50,9 +60,14 @@ android {
         kotlinCompilerExtensionVersion = "1.5.8"
     }
 
+    // CRITICAL: 16KB page size compatibility configuration
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
+        jniLibs {
+            // Disable legacy packaging to enable 16KB alignment
+            useLegacyPackaging = false
         }
     }
 }
@@ -92,6 +107,24 @@ dependencies {
     implementation("com.patrykandpatrick.vico:compose-m3:1.13.1")
     implementation("com.patrykandpatrick.vico:core:1.13.1")
 
+    // ===== AI/ML DEPENDENCIES =====
+    // Google AI (Gemini Nano / AICore) - for supported devices
+    //implementation("androidx.aicore:aicore:1.0.0-alpha01")
+    implementation("com.google.android.gms:play-services-base:18.3.0")
+
+    // TensorFlow Lite - UPDATED versions with 16KB support
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")  // Updated to latest
+    implementation("org.tensorflow:tensorflow-lite-support:0.4.4")
+    implementation("org.tensorflow:tensorflow-lite-metadata:0.4.4")
+    implementation("org.tensorflow:tensorflow-lite-gpu:2.16.1")  // Updated to latest
+
+    // JSON parsing for AI outputs
+    implementation("com.google.code.gson:gson:2.10.1")
+    implementation("org.json:json:20231013")
+
+    // ML Kit - UPDATED version with 16KB support
+    implementation("com.google.mlkit:text-recognition:16.0.1")  // Updated to latest
+
     // Testing
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
@@ -100,4 +133,14 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Force resolution of compatible versions
+configurations.all {
+    resolutionStrategy {
+        // Force compatible TensorFlow Lite versions
+        force("org.tensorflow:tensorflow-lite:2.16.1")
+        force("org.tensorflow:tensorflow-lite-gpu:2.16.1")
+        force("com.google.mlkit:text-recognition:16.0.1")
+    }
 }
